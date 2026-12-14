@@ -14,79 +14,103 @@
   </div>
   <div class="wrap">
     <header class="mast">
-      <h1>稅務試算</h1>
-      <p class="lede">依《2027 財富傳承稅務指南》整理，頁碼標在每個數字旁。全部在瀏覽器裡計算，不連線、不存客戶資料。示範數字是虛構的。</p>
-      <div class="row-actions">
-        <button type="button" id="load-demo">載入虛構示範</button>
-        <button type="button" id="load-guide" class="ghost">載入指南算例</button>
-        <button type="button" id="clear-all" class="ghost">清除</button>
-      </div>
+      <h1><a href="#home" class="home-link">稅務試算</a></h1>
+      <p class="lede">選一個問題，填幾個數字，就會先用一句話告訴您答案。<br>所有數字都出自《2027 財富傳承稅務指南》，並標了頁碼。只在您的瀏覽器裡計算，不會儲存或送出資料；示範數字是虛構的。</p>
     </header>
-    <nav class="toc" aria-label="試算項目">
-      <a href="#sec-tax">綜所稅與股利</a>
-      <a href="#sec-nhi">補充保費</a>
-      <a href="#sec-etf">ETF 配息</a>
-      <a href="#sec-gift">贈與稅</a>
-      <a href="#sec-estate">遺產稅</a>
-      <a href="#sec-params">參數與缺漏</a>
+    <nav class="topbar" id="topbar" aria-label="回到首頁" hidden>
+      <a href="#home" class="back">← 回首頁，選別的問題</a>
     </nav>
 
     <main>
-      <section class="card" id="sec-tax">
-        <h2>綜合所得稅、股利二擇一、所得基本稅額</h2>
-        <p class="hint">綜合所得淨額請填「不含這筆要比較的股利」。合併計稅會把股利加回淨額；分開計稅則以 28% 另計，並加入基本所得額。兩種做法的基本所得額合計相同，應納稅額取一般稅額與基本稅額較高者。</p>
+      <!-- 首頁 -->
+      <section class="view" data-view="home" id="view-home">
+        <h2 class="home-title">您想知道哪一件事？</h2>
+        <div class="cards" id="home-cards">
+          <a class="qcard" href="#dividend"><span class="qno">1</span><span class="qtext">股利要合併還是分開報比較省？</span><span class="qsub">比較「合併計稅」和「分開計稅 28%」</span></a>
+          <a class="qcard" href="#basic"><span class="qno">2</span><span class="qtext">我會不會要繳最低稅負（基本稅額）？</span><span class="qsub">例如有海外收入、保險給付時</span></a>
+          <a class="qcard" href="#nhi"><span class="qno">3</span><span class="qtext">領股利／利息要扣多少二代健保？</span><span class="qsub">補充保費 2.11%</span></a>
+          <a class="qcard" href="#etf"><span class="qno">4</span><span class="qtext">ETF 配息裡面是什麼？</span><span class="qsub">依收益分配通知書拆開各類所得</span></a>
+          <a class="qcard" href="#gift"><span class="qno">5</span><span class="qtext">送錢給家人或遺產要繳多少稅？</span><span class="qsub">贈與稅、遺產稅</span></a>
+        </div>
+        <p class="hint home-foot">第一次用？每個工具都有「載入指南範例」按鈕，可以先看看結果長什麼樣子。</p>
+        <p class="home-foot"><a href="#params">查看稅務參數、差異與缺漏（進階）</a></p>
+      </section>
+
+      <!-- 1 股利二擇一 / 2 最低稅負：共用同一組輸入與計算 -->
+      <section class="card view tool" data-view="dividend basic" id="sec-tax">
+        <h2 class="tool-title" data-tool="dividend">股利要合併還是分開報比較省？</h2>
+        <p class="tool-intro" data-tool="dividend">填入今年領到的股利，以及除了這筆股利以外的其他所得，就能比較兩種報法哪一種稅比較少。</p>
+        <h2 class="tool-title" data-tool="basic">我會不會要繳最低稅負（基本稅額）？</h2>
+        <p class="tool-intro" data-tool="basic">最低稅負（所得基本稅額）會把海外收入、保險給付等一起看。如果算出來比一般所得稅高，就要補差額。</p>
+        <div class="row-actions tool-actions">
+          <button type="button" class="ghost small load-example" data-example="hh">載入指南範例</button>
+          <button type="button" class="ghost small clear-tool" data-clear="hh">清除</button>
+          <span class="note" id="hh-example-note"></span>
+        </div>
         <div class="grid two">
-          <label class="field">綜合所得淨額（不含比較中的股利）<span class="req"> 元</span>
+          <label class="field">今年領到的股利有多少？<span class="unit"> 元</span>
+            <input id="hh-div" inputmode="numeric" autocomplete="off" placeholder="例如 10000000">
+            <span class="hintline">填元。例如 1,000 萬就填 10000000。<span class="wan" data-wan-for="hh-div"></span></span>
+            <small class="term">股利或盈餘</small>
+          </label>
+          <label class="field">除了這筆股利，其他所得扣掉扣除額後還剩多少？<span class="unit"> 元</span>
             <input id="hh-net" inputmode="numeric" autocomplete="off" placeholder="例如 1800000">
-          </label>
-          <label class="field">股利或盈餘<span class="req"> 元</span>
-            <input id="hh-div" inputmode="numeric" autocomplete="off" placeholder="例如 600000">
-            <cite class="src">抵減 8.5%、每戶上限 8 萬、分開 28%：指南 p.18、p.6</cite>
-          </label>
-          <label class="field">海外所得（含當年度 CFC，請填同類互抵後淨額）<span class="req"> 元</span>
-            <input id="hh-os" inputmode="numeric" autocomplete="off">
-            <cite class="src">達 100 萬全數計入，未達不計入：指南 p.11、p.18</cite>
-          </label>
-          <label class="field">應計入基本所得額的特定保險給付<span class="req"> 元</span>
-            <input id="hh-ins" inputmode="numeric" autocomplete="off">
-            <cite class="src">死亡給付每戶先扣 3,740 萬：指南 p.28</cite>
-          </label>
-          <label class="field">未上市櫃股票及私募基金受益憑證交易所得<span class="req"> 元</span>
-            <input id="hh-unlisted" inputmode="numeric" autocomplete="off">
-            <cite class="src">指南 p.6</cite>
-          </label>
-          <label class="field">非現金捐贈扣除額<span class="req"> 元</span>
-            <input id="hh-noncash" inputmode="numeric" autocomplete="off">
-            <cite class="src">指南 p.6，加回基本所得額</cite>
-          </label>
-          <label class="field">投資抵減稅額<span class="req"> 元</span>
-            <input id="hh-credit" inputmode="numeric" autocomplete="off">
-            <cite class="src">指南 p.6。超過一般稅額時，本試算餘額歸零</cite>
-          </label>
-          <label class="field">海外已繳稅、可扣抵基本稅額<span class="req"> 元</span>
-            <input id="hh-foreign" inputmode="numeric" autocomplete="off">
-            <cite class="src">指南 p.9 只說可以扣抵，沒有限額公式</cite>
+            <span class="hintline">不知道可以先留白，或用下面「幫我算其他所得」。<span class="wan" data-wan-for="hh-net"></span></span>
+            <small class="term">綜合所得淨額（不含比較中的股利）</small>
           </label>
         </div>
 
-        <details>
-          <summary>由死亡給付粗算應計入金額</summary>
+        <details class="more" data-open-on="basic">
+          <summary>其他會影響最低稅負的項目（沒有就不用填）</summary>
           <div class="grid two">
-            <label class="field">人壽或年金死亡給付總額<span class="req"> 元</span>
-              <input id="ins-gross" inputmode="numeric" autocomplete="off">
+            <label class="field">海外收入<span class="unit"> 元</span>
+              <input id="hh-os" inputmode="numeric" autocomplete="off">
+              <span class="hintline">全年合計；同一類的海外盈虧請先互相抵掉。<span class="wan" data-wan-for="hh-os"></span></span>
+              <small class="term">海外所得（含當年度 CFC，同類互抵後淨額）。達 100 萬全數計入，未達不計入：指南 p.11、p.18</small>
             </label>
-            <label class="check"><input id="ins-taxed" type="checkbox"> 已課遺產稅或贈與稅，不再計入（指南 p.28、p.31）</label>
+            <label class="field">保險死亡給付中要算進最低稅負的金額<span class="unit"> 元</span>
+              <input id="hh-ins" inputmode="numeric" autocomplete="off">
+              <span class="hintline">不知道可以在下面用死亡給付總額幫您算。</span>
+              <small class="term">應計入基本所得額的特定保險給付。死亡給付每戶先扣 3,740 萬：指南 p.28</small>
+            </label>
+            <label class="field">賣出未上市櫃股票、私募基金的獲利<span class="unit"> 元</span>
+              <input id="hh-unlisted" inputmode="numeric" autocomplete="off">
+              <small class="term">未上市櫃股票及私募基金受益憑證交易所得。指南 p.6</small>
+            </label>
+            <label class="field">用股票、不動產等非現金捐贈的扣除額<span class="unit"> 元</span>
+              <input id="hh-noncash" inputmode="numeric" autocomplete="off">
+              <small class="term">非現金捐贈扣除額。指南 p.6，加回基本所得額</small>
+            </label>
+            <label class="field">投資抵減稅額<span class="unit"> 元</span>
+              <input id="hh-credit" inputmode="numeric" autocomplete="off">
+              <small class="term">指南 p.6。超過一般稅額時，本試算餘額歸零</small>
+            </label>
+            <label class="field">在海外已經繳過、可以扣抵的稅<span class="unit"> 元</span>
+              <input id="hh-foreign" inputmode="numeric" autocomplete="off">
+              <small class="term">海外已繳稅、可扣抵基本稅額。指南 p.9 只說可以扣抵，沒有限額公式</small>
+            </label>
           </div>
-          <button type="button" id="ins-fill" class="small">計算並帶入上一欄</button>
-          <p id="ins-preview" class="hint"></p>
+
+          <details>
+            <summary>用死亡給付總額幫我算</summary>
+            <div class="grid two">
+              <label class="field">人壽或年金死亡給付總額<span class="unit"> 元</span>
+                <input id="ins-gross" inputmode="numeric" autocomplete="off">
+              </label>
+              <label class="check"><input id="ins-taxed" type="checkbox"> 已課遺產稅或贈與稅，不再計入（指南 p.28、p.31）</label>
+            </div>
+            <button type="button" id="ins-fill" class="small">計算並帶入上一欄</button>
+            <p id="ins-preview" class="hint"></p>
+          </details>
         </details>
 
-        <details>
-          <summary>由綜合所得總額粗算淨額（選用）</summary>
+        <details class="more">
+          <summary>不知道「其他所得」是多少？幫我算其他所得</summary>
           <p class="hint" id="deduction-layout"></p>
           <div class="grid two">
-            <label class="field">綜合所得總額（不要把準備另比的股利算進來）
+            <label class="field">全年收入合計（不要把準備另比的股利算進來）
               <input id="nh-gross" inputmode="numeric" autocomplete="off">
+              <small class="term">綜合所得總額</small>
             </label>
             <label class="field">一般免稅額人數 <strong data-fill="ex-general"></strong>
               <input id="nh-general" inputmode="numeric" autocomplete="off" placeholder="0">
@@ -107,7 +131,7 @@
             <label class="field">列舉扣除額（只在上一欄選列舉時使用）
               <input id="nh-itemized" inputmode="numeric" autocomplete="off">
             </label>
-            <label class="field">薪資所得人數（每人先按上限計）
+            <label class="field">有薪資所得的人數（每人先按上限計）
               <input id="nh-salary-n" inputmode="numeric" autocomplete="off" placeholder="0">
             </label>
             <label class="field">薪資扣除改填實際金額（留白則用人數 × 上限）
@@ -159,66 +183,115 @@
           </label>
           <div class="row-actions">
             <button type="button" id="nh-run" class="small">計算淨額</button>
-            <button type="button" id="nh-apply" class="ghost small">帶入綜合所得淨額</button>
+            <button type="button" id="nh-apply" class="ghost small">帶入其他所得</button>
           </div>
           <div id="nh-out"></div>
         </details>
         <div id="tax-out" aria-live="polite"></div>
       </section>
 
-      <section class="card" id="sec-nhi">
-        <h2>二代健保補充保費</h2>
-        <p class="hint">單次給付達門檻才扣，達標後以給付金額全額乘費率，不是只乘超出的部分。指南沒有單次上限。</p>
+      <!-- 3 二代健保 -->
+      <section class="card view tool" data-view="nhi" id="sec-nhi">
+        <h2 class="tool-title">領股利／利息要扣多少二代健保？</h2>
+        <p class="tool-intro">填一次領到的股利或利息金額，就會算出要被扣多少補充保費。</p>
+        <div class="row-actions tool-actions">
+          <button type="button" class="ghost small load-example" data-example="nhi">載入指南範例</button>
+          <button type="button" class="ghost small clear-tool" data-clear="nhi">清除</button>
+          <span class="note" id="nhi-example-note"></span>
+        </div>
         <div class="grid two">
-          <label class="field">給付金額<span class="req"> 元</span>
-            <input id="nhi-base" inputmode="numeric" autocomplete="off">
+          <label class="field">這次領到多少股利或利息？<span class="unit"> 元</span>
+            <input id="nhi-base" inputmode="numeric" autocomplete="off" placeholder="例如 80000">
+            <span class="hintline">填元。例如 8 萬就填 80000。<span class="wan" data-wan-for="nhi-base"></span></span>
+            <small class="term">給付金額</small>
           </label>
-          <label class="field">單次給付（留白表示整筆就是一次）
-            <input id="nhi-per" inputmode="numeric" autocomplete="off">
-            <cite class="src">門檻 2 萬、費率 2.11%：指南 p.18、p.25</cite>
-          </label>
-          <label class="field">給付性質
+          <label class="field">這筆錢是哪裡來的？
             <select id="nhi-kind">
-              <option value="yes">國內股利或利息（要看門檻）</option>
-              <option value="no">海外或大陸地區所得（指南寫不扣）</option>
+              <option value="yes">國內的股利或利息</option>
+              <option value="no">海外或大陸地區的所得</option>
             </select>
-          </label>
-          <label class="field">手動上限（留白＝不設上限）
-            <input id="nhi-cap" inputmode="numeric" autocomplete="off" placeholder="指南未提供，待確認">
+            <span class="hintline">海外及大陸地區基金配息不扣補充保費（指南 p.25 註）。</span>
           </label>
         </div>
+        <details class="more">
+          <summary>進階：一次領到的金額不同、或要自己設上限</summary>
+          <div class="grid two">
+            <label class="field">單次給付（留白表示整筆就是一次）
+              <input id="nhi-per" inputmode="numeric" autocomplete="off">
+              <cite class="src">門檻 2 萬、費率 2.11%：指南 p.18、p.25</cite>
+            </label>
+            <label class="field">手動上限（留白＝不設上限）
+              <input id="nhi-cap" inputmode="numeric" autocomplete="off" placeholder="指南未提供，待確認">
+            </label>
+          </div>
+        </details>
         <div id="nhi-out" aria-live="polite"></div>
       </section>
 
-      <section class="card" id="sec-etf">
-        <h2>ETF 配息拆解</h2>
-        <p class="hint">依指南 p.25 的所得類別。5B 的課稅方式指南沒寫，不計入所得稅。收益平準金與資本公積的補充保費欄是空白，不自動扣。單次給付留白時，把該列金額當成一次給付。這裡的稅是「放進申報戶之後」的結果，請勿與上方已含同一筆收入的淨額重複計算。</p>
-        <div id="etf-fields" class="grid two"></div>
-        <h3>申報戶其他所得（不含上面這些 ETF 組成）</h3>
-        <div class="grid two">
-          <label class="field">其他綜合所得淨額
-            <input id="etf-other-net" inputmode="numeric" autocomplete="off">
-          </label>
-          <label class="field">其他海外所得
-            <input id="etf-other-os" inputmode="numeric" autocomplete="off">
-          </label>
-          <label class="field">本戶已用掉的儲蓄投資特別扣除額
-            <input id="etf-savings-used" inputmode="numeric" autocomplete="off" placeholder="0">
-            <cite class="src">上限見指南 p.8、p.25</cite>
-          </label>
+      <!-- 4 ETF -->
+      <section class="card view tool" data-view="etf" id="sec-etf">
+        <h2 class="tool-title">ETF 配息裡面是什麼？</h2>
+        <p class="tool-intro">拿出「收益分配通知書」，把每一類的金額填進去，就會列出每一類怎麼課稅、要扣多少二代健保。</p>
+        <div class="row-actions tool-actions">
+          <button type="button" class="ghost small load-example" data-example="etf">載入虛構示範</button>
+          <button type="button" class="ghost small clear-tool" data-clear="etf">清除</button>
+          <span class="note" id="etf-example-note"></span>
         </div>
+        <div id="etf-fields" class="grid two"></div>
+        <details class="more">
+          <summary>其他所得（想順便估整戶稅額時才填）</summary>
+          <div class="grid two">
+            <label class="field">其他所得扣掉扣除額後的金額<span class="unit"> 元</span>
+              <input id="etf-other-net" inputmode="numeric" autocomplete="off">
+              <small class="term">其他綜合所得淨額（不含上面這些 ETF 組成）</small>
+            </label>
+            <label class="field">其他海外收入<span class="unit"> 元</span>
+              <input id="etf-other-os" inputmode="numeric" autocomplete="off">
+              <small class="term">其他海外所得</small>
+            </label>
+            <label class="field">今年已經用掉的存款利息免稅額度<span class="unit"> 元</span>
+              <input id="etf-savings-used" inputmode="numeric" autocomplete="off" placeholder="0">
+              <small class="term">本戶已用掉的儲蓄投資特別扣除額。上限見指南 p.8、p.25</small>
+            </label>
+          </div>
+        </details>
         <div id="etf-out" aria-live="polite"></div>
       </section>
 
-      <section class="card" id="sec-gift">
-        <h2>贈與稅：分年與一次</h2>
-        <p class="hint">116 年用指南的免稅額與級距。115 年指南沒有另一組數字，必須手動輸入才會計算。「每人」依算例當成每位贈與人每年一個免稅額，受贈人數不會把免稅額乘上去。</p>
-        <label class="field">適用年度
-          <select id="gf-year">
-            <option value="116">116 年度（西元 2027）・指南有參數</option>
-            <option value="115">115 年度（西元 2026）・指南未提供</option>
-          </select>
-        </label>
+      <!-- 5 贈與 / 遺產 -->
+      <section class="view" data-view="gift" id="view-gift">
+        <div class="subtabs" role="tablist" aria-label="贈與或遺產">
+          <button type="button" class="subtab" data-sub="gift" aria-selected="true">送錢給家人（贈與稅）</button>
+          <button type="button" class="subtab" data-sub="estate" aria-selected="false">遺產（遺產稅）</button>
+        </div>
+
+      <section class="card tool" id="sec-gift">
+        <h2 class="tool-title">送錢給家人要繳多少稅？</h2>
+        <p class="tool-intro">填要送出的總金額，並比較「分幾年送」和「一次送」哪一種稅比較少。</p>
+        <div class="row-actions tool-actions">
+          <button type="button" class="ghost small load-example" data-example="gift">載入指南範例</button>
+          <button type="button" class="ghost small clear-tool" data-clear="gift">清除</button>
+          <span class="note" id="gift-example-note"></span>
+        </div>
+        <div class="grid two">
+          <label class="field">總共要送多少？<span class="unit"> 元</span>
+            <input id="gf-total" inputmode="numeric" autocomplete="off" placeholder="例如 30000000">
+            <span class="hintline">填元。例如 3,000 萬就填 30000000。<span class="wan" data-wan-for="gf-total"></span></span>
+            <small class="term">贈與總額</small>
+          </label>
+          <label class="field">打算分幾年送？
+            <input id="gf-years" inputmode="numeric" autocomplete="off" value="1">
+            <span class="hintline">一次送完就填 1。</span>
+            <small class="term">年數</small>
+          </label>
+          <label class="field">哪一年送？
+            <select id="gf-year">
+              <option value="116">116 年度（西元 2027）・指南有參數</option>
+              <option value="115">115 年度（西元 2026）・指南未提供</option>
+            </select>
+            <small class="term">適用年度</small>
+          </label>
+        </div>
         <div id="gf-manual" class="callout missing hidden">
           <p>指南未提供 115 年度贈與稅免稅額與級距，待確認。下面三級都要填，最後一級上限可留白，表示「以上」。</p>
           <div class="grid two">
@@ -228,44 +301,55 @@
           </div>
           <div id="gf-m-brackets"></div>
         </div>
-        <div class="grid two">
-          <label class="field">贈與總額<span class="req"> 元</span>
-            <input id="gf-total" inputmode="numeric" autocomplete="off">
-          </label>
-          <label class="field">年數
-            <input id="gf-years" inputmode="numeric" autocomplete="off" value="1">
-          </label>
-          <label class="field">贈與人數
-            <input id="gf-donors" inputmode="numeric" autocomplete="off" value="1">
-            <cite class="src">每年每人免稅額：指南 p.12（只標 116 年）</cite>
-          </label>
-          <label class="field">受贈人數（只作紀錄）
-            <input id="gf-donees" inputmode="numeric" autocomplete="off" value="1">
-          </label>
-          <label class="field">每位贈與人第 1 年額外免稅額
-            <input id="gf-extra" inputmode="numeric" autocomplete="off" placeholder="0">
-            <cite class="src">結婚前後 6 個月，父母各 100 萬：指南 p.16。不加到以後各年</cite>
-          </label>
-          <label class="field">分年時每位、每年其他扣除額
-            <input id="gf-ded-year" inputmode="numeric" autocomplete="off" placeholder="0">
-          </label>
-          <label class="field">一次贈與時每位其他扣除額
-            <input id="gf-ded-lump" inputmode="numeric" autocomplete="off" placeholder="0">
-          </label>
-        </div>
-        <label class="check"><input id="gf-spouse" type="checkbox"> 配偶互贈（免贈與稅，其他稅負另計。指南 p.16）</label>
+        <label class="check"><input id="gf-spouse" type="checkbox"> 是送給配偶（配偶之間贈與免贈與稅。指南 p.16）</label>
+        <details class="more">
+          <summary>更多設定：幾個人送、結婚贈與、其他扣除</summary>
+          <div class="grid two">
+            <label class="field">幾個人送出（例如夫妻兩人都送）
+              <input id="gf-donors" inputmode="numeric" autocomplete="off" value="1">
+              <small class="term">贈與人數。每年每人免稅額：指南 p.12（只標 116 年）</small>
+            </label>
+            <label class="field">送給幾個人（只作紀錄）
+              <input id="gf-donees" inputmode="numeric" autocomplete="off" value="1">
+              <small class="term">受贈人數</small>
+            </label>
+            <label class="field">每位贈與人第 1 年額外免稅額
+              <input id="gf-extra" inputmode="numeric" autocomplete="off" placeholder="0">
+              <cite class="src">結婚前後 6 個月，父母各 100 萬：指南 p.16。不加到以後各年</cite>
+            </label>
+            <label class="field">分年時每位、每年其他扣除額
+              <input id="gf-ded-year" inputmode="numeric" autocomplete="off" placeholder="0">
+            </label>
+            <label class="field">一次贈與時每位其他扣除額
+              <input id="gf-ded-lump" inputmode="numeric" autocomplete="off" placeholder="0">
+            </label>
+          </div>
+        </details>
         <div id="gift-out" aria-live="polite"></div>
       </section>
 
-      <section class="card" id="sec-estate">
-        <h2>遺產稅</h2>
-        <p class="hint">116 年的免稅額、不計入項目與扣除額來自指南 p.12、p.13。器具與工具要勾了才減。擬制遺產會併進遺產總額，再依 p.15 案例的比例分單。</p>
-        <label class="field">適用年度
-          <select id="es-year">
-            <option value="116">116 年度（西元 2027）・指南有參數</option>
-            <option value="115">115 年度（西元 2026）・指南未提供</option>
-          </select>
-        </label>
+      <section class="card tool" id="sec-estate" hidden>
+        <h2 class="tool-title">留下的遺產要繳多少稅？</h2>
+        <p class="tool-intro">填身故時名下的財產，再勾選家庭狀況，就會算出遺產稅。</p>
+        <div class="row-actions tool-actions">
+          <button type="button" class="ghost small load-example" data-example="estate">載入指南範例</button>
+          <button type="button" class="ghost small clear-tool" data-clear="estate">清除</button>
+          <span class="note" id="estate-example-note"></span>
+        </div>
+        <div class="grid two">
+          <label class="field">身故時名下有多少財產？<span class="unit"> 元</span>
+            <input id="es-owned" inputmode="numeric" autocomplete="off" placeholder="例如 40000000">
+            <span class="hintline">填元。例如 4,000 萬就填 40000000。<span class="wan" data-wan-for="es-owned"></span></span>
+            <small class="term">死亡時名下財產</small>
+          </label>
+          <label class="field">哪一年？
+            <select id="es-year">
+              <option value="116">116 年度（西元 2027）・指南有參數</option>
+              <option value="115">115 年度（西元 2026）・指南未提供</option>
+            </select>
+            <small class="term">適用年度</small>
+          </label>
+        </div>
         <div id="es-manual" class="callout missing hidden">
           <p>指南未提供 115 年度遺產稅免稅額、扣除額與級距，待確認。免稅額和三個級距必填。扣除額空白要先勾下面的確認，才會當成 0。</p>
           <label class="field">免稅額
@@ -275,47 +359,51 @@
           <div class="grid two" id="es-m-amounts"></div>
           <label class="check"><input id="es-m-ack" type="checkbox"> 空白的扣除額我要當成 0。這不是指南的 115 年數字。</label>
         </div>
-        <div class="grid two">
-          <label class="field">死亡時名下財產<span class="req"> 元</span>
-            <input id="es-owned" inputmode="numeric" autocomplete="off">
-          </label>
-          <label class="field">擬制遺產<span class="req"> 元</span>
-            <input id="es-fictional" inputmode="numeric" autocomplete="off" placeholder="0">
-          </label>
-          <label class="field">剩餘財產差額分配請求權<span class="req"> 元</span>
-            <input id="es-residual" inputmode="numeric" autocomplete="off" placeholder="0">
-            <cite class="src">指南 p.14、p.15 的案例有用到，金額依個案，不是固定扣除額</cite>
-          </label>
-          <label class="field">其他扣除額<span class="req"> 元</span>
-            <input id="es-other" inputmode="numeric" autocomplete="off" placeholder="0">
-          </label>
-        </div>
+        <h3 class="sub-h">家庭狀況（有的才勾、才填）</h3>
         <div id="es-flags"></div>
         <div class="grid two">
-          <label class="field">直系血親卑親屬人數
+          <label class="field">子女（含孫子女）人數
             <input id="es-lineal" inputmode="numeric" autocomplete="off" placeholder="0">
-          </label>
-          <label class="field">上述親屬距成年的年數合計
-            <input id="es-lineal-y" inputmode="numeric" autocomplete="off" placeholder="0">
-            <cite class="src">每年加扣：指南 p.13 註</cite>
-          </label>
-          <label class="field">父母人數
-            <input id="es-parents" inputmode="numeric" autocomplete="off" placeholder="0">
-          </label>
-          <label class="field">重度以上身心障礙人數
-            <input id="es-dis" inputmode="numeric" autocomplete="off" placeholder="0">
-          </label>
-          <label class="field">受扶養兄弟姊妹、祖父母人數
-            <input id="es-sib" inputmode="numeric" autocomplete="off" placeholder="0">
-          </label>
-          <label class="field">上述親屬距成年的年數合計
-            <input id="es-sib-y" inputmode="numeric" autocomplete="off" placeholder="0">
+            <small class="term">直系血親卑親屬人數</small>
           </label>
         </div>
+        <details class="more">
+          <summary>更多設定：生前贈與、配偶財產差額、父母、其他親屬</summary>
+          <div class="grid two">
+            <label class="field">身故前贈與、要併回遺產的金額<span class="unit"> 元</span>
+              <input id="es-fictional" inputmode="numeric" autocomplete="off" placeholder="0">
+              <small class="term">擬制遺產</small>
+            </label>
+            <label class="field">配偶可以請求的夫妻財產差額<span class="unit"> 元</span>
+              <input id="es-residual" inputmode="numeric" autocomplete="off" placeholder="0">
+              <small class="term">剩餘財產差額分配請求權。指南 p.14、p.15 的案例有用到，金額依個案，不是固定扣除額</small>
+            </label>
+            <label class="field">其他扣除額<span class="unit"> 元</span>
+              <input id="es-other" inputmode="numeric" autocomplete="off" placeholder="0">
+            </label>
+            <label class="field">上述子女中未成年者，距成年的年數合計
+              <input id="es-lineal-y" inputmode="numeric" autocomplete="off" placeholder="0">
+              <cite class="src">每年加扣：指南 p.13 註</cite>
+            </label>
+            <label class="field">父母人數
+              <input id="es-parents" inputmode="numeric" autocomplete="off" placeholder="0">
+            </label>
+            <label class="field">重度以上身心障礙人數
+              <input id="es-dis" inputmode="numeric" autocomplete="off" placeholder="0">
+            </label>
+            <label class="field">受扶養兄弟姊妹、祖父母人數
+              <input id="es-sib" inputmode="numeric" autocomplete="off" placeholder="0">
+            </label>
+            <label class="field">上述親屬距成年的年數合計
+              <input id="es-sib-y" inputmode="numeric" autocomplete="off" placeholder="0">
+            </label>
+          </div>
+        </details>
         <div id="estate-out" aria-live="polite"></div>
       </section>
+      </section>
 
-      <section class="card" id="sec-params">
+      <section class="card view" data-view="params" id="sec-params">
         <h2>參數、差異與缺漏</h2>
         <p class="hint">這張表由參數檔直接產生。寫「指南未提供，待確認」的項目沒有被填上數字。</p>
         <div id="param-table"></div>
@@ -328,7 +416,7 @@
       </section>
     </main>
     <footer>
-      <p>試點版。不構成稅務建議。參數整理自《2027 財富傳承稅務指南》正文，未使用任何機構標誌。</p>
+      <p>試點版。試算結果僅供參考，不構成稅務建議；正式使用需公司資訊與法遵核准。參數整理自《2027 財富傳承稅務指南》正文，未使用任何機構標誌。</p>
     </footer>
   </div>
   <noscript><p class="wrap">這個試算需要瀏覽器執行 JavaScript，仍然不會把資料送出。</p></noscript>

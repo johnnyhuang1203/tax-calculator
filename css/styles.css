@@ -292,3 +292,95 @@ summary {
   .methods { grid-template-columns: 1fr 1fr; }
   .mast { padding-top: 40px; }
 }
+
+/* v2：首頁卡片、白話結論、收合計算過程 */
+body { font-size: 17px; }
+.home-link { color: inherit; text-decoration: none; }
+.lede { font-size: 1.02rem; line-height: 1.65; }
+.topbar { padding: 4px 0 12px; }
+.back {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--card);
+  color: var(--pine); text-decoration: none; font-weight: 650;
+}
+.home-title { font-size: 1.35rem; margin: 6px 0 12px; }
+.cards { display: grid; gap: 12px; }
+.qcard {
+  display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 2px;
+  align-items: center; text-decoration: none; color: var(--ink);
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: var(--shadow); padding: 18px 16px; min-height: 88px;
+}
+.qcard:active, .qcard:hover { border-color: var(--pine); }
+.qno {
+  grid-row: 1 / span 2; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--pine-soft); color: var(--pine); font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.qtext { font-size: 1.22rem; font-weight: 750; line-height: 1.4; }
+.qsub { color: var(--muted); font-size: 0.92rem; }
+.home-foot { margin: 16px 0 0; }
+.home-foot a { color: var(--pine); }
+
+.tool-title { font-size: 1.5rem; line-height: 1.35; }
+.tool-intro { margin: 0 0 8px; font-size: 1.02rem; }
+.tool-actions { margin: 8px 0 14px; align-items: center; }
+label.field { font-size: 1.05rem; line-height: 1.45; }
+label.field .unit { font-weight: 500; color: var(--muted); }
+.hintline { display: block; font-weight: 400; color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+.wan { color: var(--pine); font-weight: 650; }
+small.term { display: block; font-weight: 400; color: #7a7268; font-size: 0.78rem; margin-top: 3px; }
+input[type="text"], input[type="number"], select { font-size: 1.1rem; }
+details.more { border-top: 1px dashed var(--line); margin-top: 14px; }
+.sub-h { font-size: 1.05rem; }
+
+.subtabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.subtab {
+  flex: 1 1 0; background: var(--card); color: var(--ink);
+  border: 1px solid var(--line); font-weight: 700;
+}
+.subtab[aria-selected="true"] { background: var(--pine); color: #fff; border-color: var(--pine); }
+
+.result { margin-top: 18px; }
+.conclusion {
+  background: var(--pine-soft); border-radius: 16px; padding: 16px 16px 14px;
+  border-left: 6px solid var(--pine);
+}
+.conclusion.neutral { background: #f3f0ea; border-left-color: #9a9080; }
+.conclusion .big {
+  margin: 0; font-size: clamp(1.35rem, 5.2vw, 1.8rem); font-weight: 800; line-height: 1.4;
+}
+.conclusion .sub { margin: 6px 0 0; font-size: 1rem; }
+.compare {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px;
+}
+.compare.one { grid-template-columns: 1fr; }
+.cmp {
+  background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+}
+.cmp.pick { border: 2px solid var(--pine); }
+.cmp .lbl { margin: 0; font-weight: 700; font-size: 0.98rem; }
+.cmp .val { margin: 4px 0 0; font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cmp .tag {
+  display: inline-block; margin-top: 6px; font-size: 0.8rem; font-weight: 700;
+  color: var(--pine); background: var(--pine-soft); border-radius: 999px; padding: 2px 8px;
+}
+.cmp .small-line { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; }
+details.process {
+  margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff;
+  padding: 0 12px;
+}
+details.process[open] { padding-bottom: 12px; }
+.footnotes { margin-top: 12px; color: var(--muted); font-size: 0.82rem; }
+.footnotes p { margin: 4px 0; }
+.etf-list { display: grid; gap: 8px; margin-top: 12px; }
+.etf-item {
+  background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+}
+.etf-item .row1 { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; }
+.etf-item .row2 { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+
+@media (min-width: 800px) {
+  .cards { grid-template-columns: 1fr 1fr; }
+  .qcard { min-height: 110px; }
+}

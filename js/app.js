@@ -130,6 +130,20 @@ function initStatic() {
     if (key === "ex-higher") node.textContent = formatTwd(DEDUCTIONS.higherExemption.value);
   });
 
+  const plainName = {
+    div54c: "國內股票的股利或盈餘",
+    int5a: "國內銀行等金融業的利息",
+    int5b: "國內其他利息",
+    prop76w: "國內買賣的價差收益",
+    stabilizer: "收益平準金",
+    capital: "資本公積",
+    cn71: "大陸地區的營利所得",
+    cn73: "大陸地區的利息",
+    cn76: "大陸地區的買賣價差",
+    os71: "海外的股利／營利所得",
+    os73: "海外的利息",
+    os76: "海外的買賣價差",
+  };
   $("etf-fields").innerHTML = ETF_LINES.map((line) => {
     const per = line.nhi === "yes"
       ? `<label class="field">單次給付
@@ -137,7 +151,8 @@ function initStatic() {
         </label>`
       : "";
     return `<div>
-      <label class="field">${esc(line.name)}（${esc(line.code)}）
+      <label class="field">${esc(plainName[line.id] || line.name)}
+        <small class="term">${esc(line.name)}（${esc(line.code)}）</small>
         <input id="etf-${line.id}" inputmode="numeric" autocomplete="off" placeholder="0">
       </label>
       ${per}
@@ -148,10 +163,10 @@ function initStatic() {
   const flag = (id, label, amount, source) =>
     `<label class="check"><input type="checkbox" id="${id}"> ${esc(label)} ${formatTwd(amount)}</label><cite class="src">${esc(source)}</cite>`;
   $("es-flags").innerHTML = [
-    flag("es-appliances", "不計入・器具及用具", ESTATE_116.exclusions.appliances.value, ESTATE_116.exclusions.appliances.source),
-    flag("es-tools", "不計入・職業工具", ESTATE_116.exclusions.tools.value, ESTATE_116.exclusions.tools.source),
-    flag("es-spouse", "配偶扣除額", ESTATE_116.deductions.spouse.value, ESTATE_116.deductions.spouse.source),
-    flag("es-funeral", "喪葬費扣除額", ESTATE_116.deductions.funeral.value, ESTATE_116.deductions.funeral.source),
+    flag("es-appliances", "有日常生活用品（家具、家電等，可不計入）", ESTATE_116.exclusions.appliances.value, ESTATE_116.exclusions.appliances.source),
+    flag("es-tools", "有工作用的工具（可不計入）", ESTATE_116.exclusions.tools.value, ESTATE_116.exclusions.tools.source),
+    flag("es-spouse", "配偶還在（配偶扣除額）", ESTATE_116.deductions.spouse.value, ESTATE_116.deductions.spouse.source),
+    flag("es-funeral", "扣除喪葬費（喪葬費扣除額）", ESTATE_116.deductions.funeral.value, ESTATE_116.deductions.funeral.source),
   ].join("");
 
   bracketFields("gf-m-brackets", "gf-m");
@@ -222,11 +237,65 @@ function moneyBad(ids) {
   return ids.some((id) => readMoney(id).invalid);
 }
 
+/* ---------- v2 白話呈現（只改顯示，不改計算） ---------- */
+
+let currentTool = "home";
+
+/** 約略的萬元說法；不是整數萬時加「約」。精確金額仍另外顯示。 */
+function wanText(n) {
+  if (n == null || !Number.isFinite(n)) return "—";
+  if (Math.abs(n) < 10_000) return formatTwd(n);
+  const w = n / 10_000;
+  if (Number.isInteger(w)) return `${w.toLocaleString("en-US")} 萬元`;
+  const r = Math.round(w * 10) / 10;
+  return `約 ${r.toLocaleString("en-US", { maximumFractionDigits: 1 })} 萬元`;
+}
+
+function savePhrase(n) {
+  const w = wanText(n);
+  return w.startsWith("約") ? w.replace("約 ", "大約少繳 ") : `可少繳 ${w}`;
+}
+
+function bothMoney(n) {
+  const w = wanText(n);
+  const exact = formatTwd(n);
+  return w === exact ? exact : `${w}（${exact}）`;
+}
+
+function cmpBox(label, value, opts = {}) {
+  return `<div class="cmp${opts.pick ? " pick" : ""}">
+    <p class="lbl">${esc(label)}</p>
+    <p class="val">${esc(formatTwd(value))}</p>
+    ${wanText(value) !== formatTwd(value) ? `<p class="small-line">${esc(wanText(value))}</p>` : ""}
+    ${opts.pick ? `<span class="tag">${esc(opts.tag || "比較省")}</span>` : ""}
+    ${opts.note ? `<p class="small-line">${esc(opts.note)}</p>` : ""}
+  </div>`;
+}
+
+function resultShell({ sentence, sub = "", tone = "", compare = "", process = "", notes = [] }) {
+  return `<div class="result">
+    <div class="conclusion${tone ? ` ${tone}` : ""}">
+      <p class="big">${esc(sentence)}</p>
+      ${sub ? `<p class="sub">${sub}</p>` : ""}
+    </div>
+    ${compare}
+    ${process ? `<details class="process"><summary>看計算過程與指南頁碼</summary>${process}</details>` : ""}
+    ${notes.length ? `<div class="footnotes">${notes.map((n) => `<p>${esc(n)}</p>`).join("")}</div>` : ""}
+  </div>`;
+}
+
+function setOut(host, html) {
+  const wasOpen = host.querySelector("details.process")?.open ?? false;
+  host.innerHTML = html;
+  const d = host.querySelector("details.process");
+  if (d && wasOpen) d.open = true;
+}
+
 function renderTax() {
   const ids = ["hh-net", "hh-div", "hh-os", "hh-ins", "hh-unlisted", "hh-noncash", "hh-credit", "hh-foreign"];
   const host = $("tax-out");
   if (!anyFilled(ids)) {
-    host.innerHTML = `<p class="hint">輸入金額，或按「載入虛構示範」。</p>`;
+    host.innerHTML = `<p class="hint">填好金額後，這裡會先用一句話告訴您結果。也可以按「載入指南範例」看看。</p>`;
     return;
   }
   if (moneyBad(ids)) {
@@ -244,23 +313,74 @@ function renderTax() {
     foreignTaxCredit: readMoney("hh-foreign").value,
     rules,
   });
-  host.innerHTML = renderHousehold(pack);
+  setOut(host, currentTool === "basic" ? renderBasicPlain(pack) : renderHousehold(pack));
 }
 
-function renderHousehold(pack) {
-  if (!pack.ok) return `<div class="callout missing">${esc(pack.message)}</div>`;
-  const name = { merge: "合併計稅", separate: "分開計稅", same: "兩者應納稅額相同" };
-  const cheaper = pack.choice === "same" ? "兩者相同" : name[pack.choice];
-  const save = pack.choice === "same" ? "" : `，少 ${formatTwd(pack.difference)}`;
-  const bothBasic = pack.merge.binding === "basic" && pack.separate.binding === "basic";
-  const basicNote = bothBasic ? "兩邊都是基本稅額較高。股利放進淨額或分開計，基本所得額合計一樣。" : "";
-  return `<div class="callout ok"><strong>建議：${esc(cheaper)}${esc(save)}</strong><p>${esc(basicNote)} 指南 p.19 的「未達 94 萬／40% 級距」只是提醒，這裡以算出的稅額為準。</p></div>
-    <div class="methods">
+function householdProcess(pack) {
+  return `<div class="methods">
       ${methodCard("合併計稅", pack.merge, pack)}
       ${methodCard("分開計稅 28%", pack.separate, pack)}
     </div>
     <h3>基本所得額（兩種股利算法合計相同：${pack.basicSame ? "是" : "否"}）</h3>
     ${stepsHtml(basicSteps(pack))}`;
+}
+
+function renderHousehold(pack) {
+  if (!pack.ok) return `<div class="callout missing">${esc(pack.message)}</div>`;
+  let sentence;
+  if (pack.choice === "same") {
+    sentence = `兩種報法要繳的稅一樣，都是 ${bothMoney(pack.merge.payable)}。`;
+  } else if (pack.choice === "separate") {
+    sentence = `分開計稅比較省，${savePhrase(pack.difference)}。`;
+  } else {
+    sentence = `合併計稅比較省，${savePhrase(pack.difference)}。`;
+  }
+  const sub = pack.choice === "same"
+    ? ""
+    : `差額 ${formatTwd(pack.difference)}。合併計稅要繳 ${formatTwd(pack.merge.payable)}；分開計稅要繳 ${formatTwd(pack.separate.payable)}。`;
+  const bothBasic = pack.merge.binding === "basic" && pack.separate.binding === "basic";
+  return resultShell({
+    sentence,
+    sub,
+    tone: pack.choice === "same" ? "neutral" : "",
+    compare: `<div class="compare">
+      ${cmpBox("合併計稅要繳", pack.merge.payable, { pick: pack.choice === "merge", note: "股利和其他所得合在一起算，可抵減一部分稅" })}
+      ${cmpBox("分開計稅要繳", pack.separate.payable, { pick: pack.choice === "separate", note: "股利另外用 28% 計算" })}
+    </div>`,
+    process: householdProcess(pack),
+    notes: [
+      bothBasic ? "兩種報法都是「最低稅負（基本稅額）」比較高，最後都按最低稅負繳。" : "",
+      "指南 p.19 的「未達 94 萬／40% 級距」只是提醒，這裡以算出的稅額為準。",
+      "試算結果僅供參考，不構成稅務建議。",
+    ].filter(Boolean),
+  });
+}
+
+function renderBasicPlain(pack) {
+  if (!pack.ok) return `<div class="callout missing">${esc(pack.message)}</div>`;
+  const method = pack.choice === "separate" ? pack.separate : pack.merge;
+  const way = pack.choice === "separate" ? "（股利採分開計稅時）" : pack.choice === "merge" ? "（股利採合併計稅時）" : "";
+  let sentence;
+  if (method.surcharge > 0) {
+    sentence = `會。最低稅負比一般所得稅高，要多繳 ${wanText(method.surcharge)}。`;
+  } else {
+    sentence = "不會另外多繳。一般所得稅已經比最低稅負高或一樣。";
+  }
+  return resultShell({
+    sentence,
+    sub: `最後要繳 ${formatTwd(method.payable)}${way}。一般所得稅 ${formatTwd(method.generalTax)}，最低稅負（基本稅額）${formatTwd(method.basicTax)}。`,
+    tone: method.surcharge > 0 ? "" : "neutral",
+    compare: `<div class="compare">
+      ${cmpBox("一般所得稅", method.generalTax, { pick: method.binding !== "basic", tag: "比較高" })}
+      ${cmpBox("最低稅負（基本稅額）", method.basicTax, { pick: method.binding === "basic", tag: "比較高" })}
+    </div>
+    <div class="compare one">${cmpBox("最後要繳（取比較高的）", method.payable)}</div>`,
+    process: householdProcess(pack),
+    notes: [
+      "最後應繳的稅，是一般所得稅和最低稅負兩者中比較高的那一個。",
+      "試算結果僅供參考，不構成稅務建議。",
+    ],
+  });
 }
 
 function methodCard(title, method, pack) {
@@ -311,6 +431,10 @@ function basicSteps(pack) {
 function renderNhi() {
   const host = $("nhi-out");
   if (!anyFilled(["nhi-base", "nhi-per", "nhi-cap"])) {
+    setOut(host, '<p class="hint">填好金額後，這裡會先用一句話告訴您結果。</p>');
+    return;
+  }
+  if (false) {
     host.innerHTML = `<p class="hint">輸入給付金額後即時試算。</p>`;
     return;
   }
@@ -333,10 +457,33 @@ function renderNhi() {
     host.innerHTML = `<div class="callout missing">${esc(result.message)}</div>`;
     return;
   }
-  host.innerHTML = `<p class="money">${formatTwd(result.premium)}</p>${stepsHtml([
+  const domestic = $("nhi-kind").value === "yes";
+  const payment = per.empty ? base.value : per.value;
+  let sentence;
+  if (!domestic || result.premium === 0) sentence = "這筆不用扣二代健保補充保費。";
+  else if (wanText(result.premium).startsWith("約")) sentence = `這筆${wanText(result.premium).replace("約 ", "大約要扣 ")}的二代健保補充保費。`;
+  else sentence = `這筆要扣 ${wanText(result.premium)}的二代健保補充保費。`;
+  let sub;
+  if (!domestic) sub = `補充保費 ${formatTwd(0)}。海外及大陸地區的所得，指南寫不扣補充保費。`;
+  else if (result.premium === 0 && payment < NHI.threshold.value) sub = `補充保費 ${formatTwd(0)}。單次給付 ${formatTwd(payment)} 未達 ${formatTwd(NHI.threshold.value)}，所以不扣。`;
+  else sub = `補充保費 ${formatTwd(result.premium)}。單次給付達 ${formatTwd(NHI.threshold.value)} 就以全額乘 2.11%。`;
+  setOut(host, resultShell({
+    sentence,
+    sub,
+    tone: result.premium === 0 ? "neutral" : "",
+    compare: `<div class="compare">
+      ${cmpBox("這次領到的金額", base.value)}
+      ${cmpBox("要扣的補充保費", result.premium)}
+    </div>`,
+    process: stepsHtml([
     { label: "計算", formula: result.formula, source: "指南 p.18 註 2、p.25 註" },
     { label: "上限", formula: result.capNote || "不適用", source: "指南未提供單次上限" },
-  ])}`;
+  ]),
+    notes: [
+      "指南沒有寫補充保費的單次或全年上限。",
+      "試算結果僅供參考，不構成稅務建議。",
+    ],
+  }));
 }
 
 function renderEtf() {
@@ -344,7 +491,7 @@ function renderEtf() {
   const ids = ETF_LINES.flatMap((line) => [`etf-${line.id}`, `etf-${line.id}-per`]).filter((id) => $(id));
   ids.push("etf-other-net", "etf-other-os", "etf-savings-used");
   if (!anyFilled(ids)) {
-    host.innerHTML = `<p class="hint">依收益分配通知書把各類金額填上。</p>`;
+    setOut(host, '<p class="hint">依收益分配通知書把各類金額填上，這裡會整理每一類怎麼課稅。</p>');
     return;
   }
   if (ids.some((id) => readMoney(id).invalid)) {
@@ -378,6 +525,21 @@ function renderEtf() {
     host.innerHTML = `<div class="callout missing">${esc(pack.message)}</div>`;
     return;
   }
+  const plainTax = {
+    dividend: "股利：可選合併或分開報",
+    savings: "利息：可先扣存款利息免稅額度",
+    unspecified: "指南沒寫怎麼課稅",
+    none: "不用繳所得稅",
+    regular: "併入一般所得稅",
+    overseas: "算進最低稅負",
+  };
+  const plainNhi = { yes: "要看二代健保", no: "不扣二代健保", blank: "二代健保欄空白" };
+  const shown = pack.parts.filter((part) => part.amount > 0);
+  const total = shown.reduce((sum, part) => sum + part.amount, 0);
+  const items = shown.map((part) => `<div class="etf-item">
+      <div class="row1"><span>${esc(part.name)}</span><span>${formatTwd(part.amount)}</span></div>
+      <div class="row2">${esc(plainTax[part.tax] || "")}；${esc(plainNhi[part.nhi] || "")}${part.nhiResult.premium > 0 ? `，二代健保 ${formatTwd(part.nhiResult.premium)}` : ""}</div>
+    </div>`).join("");
   const rows = pack.parts
     .map((part) => `<tr>
       <td>${esc(part.name)}<br><cite class="src">${esc(part.code)}・${esc(ETF_META.source)}</cite></td>
@@ -387,7 +549,17 @@ function renderEtf() {
     </tr>`)
     .join("");
   const choice = pack.withEtf.choice === "separate" ? "分開計稅" : pack.withEtf.choice === "merge" ? "合併計稅" : "兩者相同";
-  host.innerHTML = `<div class="scroll"><table>
+  const payableWith = pack.withEtf.choice === "separate" ? pack.withEtf.separate.payable : pack.withEtf.merge.payable;
+  const payableWithout = pack.withoutEtf.choice === "separate" ? pack.withoutEtf.separate.payable : pack.withoutEtf.merge.payable;
+  setOut(host, resultShell({
+    sentence: `這筆配息共${bothMoney(total).replace("約 ", "約")}，分成 ${shown.length} 類；二代健保合計 ${formatTwd(pack.nhiTotal)}。`,
+    sub: `把這些配息放進整戶一起算，所得稅大約會多 ${formatTwd(pack.incremental)}（放入後 ${formatTwd(payableWith)}，不含這些配息 ${formatTwd(payableWithout)}）。`,
+    compare: `<div class="etf-list">${items}</div>
+    <div class="compare">
+      ${cmpBox("配息合計", total)}
+      ${cmpBox("二代健保合計", pack.nhiTotal)}
+    </div>`,
+    process: `<div class="scroll"><table>
     <thead><tr><th>類別</th><th>金額</th><th>指南怎麼課</th><th>補充保費</th></tr></thead>
     <tbody>${rows}</tbody></table></div>
     ${stepsHtml([
@@ -413,7 +585,7 @@ function renderEtf() {
       },
       {
         label: "54C 與整戶稅額",
-        formula: `建議${choice}。放入這些 ETF 組成後，建議方案應納 ${formatTwd(pack.withEtf.choice === "separate" ? pack.withEtf.separate.payable : pack.withEtf.merge.payable)}；不含這些組成則為 ${formatTwd(pack.withoutEtf.choice === "separate" ? pack.withoutEtf.separate.payable : pack.withoutEtf.merge.payable)}。差額 ${formatTwd(pack.incremental)}。`,
+        formula: `建議${choice}。放入這些 ETF 組成後，建議方案應納 ${formatTwd(payableWith)}；不含這些組成則為 ${formatTwd(payableWithout)}。差額 ${formatTwd(pack.incremental)}。`,
         source: "指南 p.6、p.18、p.25",
       },
       {
@@ -421,8 +593,13 @@ function renderEtf() {
         formula: formatTwd(pack.nhiTotal) + "。這筆不在所得稅裡。收益平準金、資本公積因欄位空白而沒有計入。",
         source: "指南 p.25",
       },
-    ])}
-    <p class="note">${esc(ETF_META.dividendNote)}</p>`;
+    ])}`,
+    notes: [
+      ETF_META.dividendNote,
+      "收益平準金、資本公積的補充保費欄在指南是空白，沒有自動計入。單次給付留白時，把該列金額當成一次給付。",
+      "試算結果僅供參考，不構成稅務建議。",
+    ],
+  }));
 }
 
 function giftSchedule() {
@@ -441,7 +618,7 @@ function renderGift() {
   const host = $("gift-out");
   $("gf-manual").classList.toggle("hidden", $("gf-year").value !== "115");
   if (!anyFilled(["gf-total", "gf-extra", "gf-ded-year", "gf-ded-lump"]) && !$("gf-spouse").checked) {
-    host.innerHTML = `<p class="hint">輸入贈與總額後，會比較分年與一次。</p>`;
+    setOut(host, '<p class="hint">填好要送出的總金額後，這裡會比較分年送和一次送。</p>');
     return;
   }
   if (moneyBad(["gf-total", "gf-extra", "gf-ded-year", "gf-ded-lump"]) || ["gf-years", "gf-donors", "gf-donees"].some((id) => readInt(id).invalid)) {
@@ -470,7 +647,12 @@ function renderGift() {
     return;
   }
   if (pack.spouseGift) {
-    host.innerHTML = `<div class="callout ok"><strong>贈與稅 0</strong><p>${esc(GIFT_EXTRAS.spouse.text)}</p><cite class="src">${esc(GIFT_EXTRAS.spouse.source)}</cite></div>`;
+    setOut(host, resultShell({
+      sentence: "送給配偶不用繳贈與稅。",
+      sub: "贈與稅 0 元。",
+      tone: "neutral",
+      notes: [GIFT_EXTRAS.spouse.text + "（" + GIFT_EXTRAS.spouse.source + "）", "試算結果僅供參考，不構成稅務建議。"],
+    }));
     return;
   }
   const choice = pack.choice === "annual" ? "分年贈與" : pack.choice === "lump" ? "一次贈與" : "兩者相同";
@@ -486,14 +668,37 @@ function renderGift() {
       (row) => `<tr>${cell("對象", `贈與人 ${row.donor}`)}${cell("贈與", formatTwd(row.amount))}${cell("免稅額", formatTwd(row.exemption))}${cell("淨額", formatTwd(row.net))}${cell("稅額", formatTwd(row.tax))}${cell("公式", esc(row.formula))}</tr>`,
     )
     .join("");
-  host.innerHTML = `<div class="callout ok"><strong>建議：${choice}${save}</strong>
-    <p>分年合計 ${formatTwd(pack.annual.totalTax)}，尚未用到的免稅額 ${formatTwd(pack.annual.unused)}。一次贈與 ${formatTwd(pack.lump.totalTax)}。受贈 ${readInt("gf-donees", 1).value} 人沒有拿來倍增免稅額。</p>
-    <cite class="src">指南 p.12、p.50</cite></div>
+  const years = readInt("gf-years", 1).value;
+  let sentence;
+  if (pack.annual.totalTax === 0 && pack.lump.totalTax === 0) {
+    sentence = "這個金額不用繳贈與稅。";
+  } else if (pack.choice === "same") {
+    sentence = `分年送和一次送要繳的贈與稅一樣，都是 ${bothMoney(pack.annual.totalTax)}。`;
+  } else if (pack.choice === "annual") {
+    sentence = `分 ${years} 年送比較省，${savePhrase(pack.difference)}。`;
+  } else {
+    sentence = `一次送比較省，${savePhrase(pack.difference)}。`;
+  }
+  setOut(host, resultShell({
+    sentence,
+    sub: `分 ${years} 年送，贈與稅合計 ${formatTwd(pack.annual.totalTax)}；一次送 ${formatTwd(pack.lump.totalTax)}。`,
+    tone: pack.choice === "same" ? "neutral" : "",
+    compare: `<div class="compare">
+      ${cmpBox(`分 ${years} 年送，合計要繳`, pack.annual.totalTax, { pick: pack.choice === "annual" })}
+      ${cmpBox("一次送要繳", pack.lump.totalTax, { pick: pack.choice === "lump" })}
+    </div>`,
+    process: `<p>分年合計 ${formatTwd(pack.annual.totalTax)}，尚未用到的免稅額 ${formatTwd(pack.annual.unused)}。一次贈與 ${formatTwd(pack.lump.totalTax)}。受贈 ${readInt("gf-donees", 1).value} 人沒有拿來倍增免稅額。</p>
+    <cite class="src">指南 p.12、p.50</cite>
     <h3>分年</h3>
     <div class="scroll"><table class="stack"><thead><tr><th>對象</th><th>贈與</th><th>免稅額</th><th>淨額</th><th>稅額</th><th>剩餘免稅額</th></tr></thead><tbody>${annualRows}</tbody></table></div>
     <h3>一次</h3>
-    <div class="scroll"><table class="stack"><thead><tr><th>對象</th><th>贈與</th><th>免稅額</th><th>淨額</th><th>稅額</th><th>公式</th></tr></thead><tbody>${lumpRows}</tbody></table></div>
-    <p class="note">總額若無法整除，餘數放在最後一位贈與人、最後一年。指南 p.50 的「--」在這裡改以 0 元顯示。</p>`;
+    <div class="scroll"><table class="stack"><thead><tr><th>對象</th><th>贈與</th><th>免稅額</th><th>淨額</th><th>稅額</th><th>公式</th></tr></thead><tbody>${lumpRows}</tbody></table></div>`,
+    notes: [
+      "「每人」依算例當成每位贈與人每年一個免稅額，受贈人數不會把免稅額乘上去（指南 p.12、p.50）。",
+      "總額若無法整除，餘數放在最後一位贈與人、最後一年。指南 p.50 的「--」在這裡改以 0 元顯示。",
+      "試算結果僅供參考，不構成稅務建議。",
+    ],
+  }));
 }
 
 function estateTable() {
@@ -534,7 +739,7 @@ function renderEstate() {
   $("es-manual").classList.toggle("hidden", !manual);
   $("es-flags").classList.toggle("hidden", manual);
   if (!anyFilled(["es-owned", "es-fictional", "es-residual", "es-other"])) {
-    host.innerHTML = `<p class="hint">輸入遺產總額後即時試算。116 年可直接用頁面上的扣除額。</p>`;
+    setOut(host, '<p class="hint">填好財產金額後，這裡會先用一句話告訴您結果。</p>');
     return;
   }
   const moneyIds = ["es-owned", "es-fictional", "es-residual", "es-other"];
@@ -586,7 +791,7 @@ function renderEstate() {
     host.innerHTML = `<div class="callout missing">${esc(pack.message)}</div>`;
     return;
   }
-  host.innerHTML = estateHtml(pack, picked.table.source);
+  setOut(host, estateHtml(pack, picked.table.source));
 }
 
 function estateHtml(pack, source) {
@@ -598,8 +803,20 @@ function estateHtml(pack, source) {
   const alloc = pack.allocation
     ? `<p>擬制遺產分單 ${formatTwd(pack.allocation.fictionalTax)}，其餘 ${formatTwd(pack.allocation.otherTax)}。</p><code>${esc(pack.allocation.formula)}</code><cite class="src">比例取自指南 p.15 案例</cite>`
     : "";
-  return `<p class="hint">遺產稅</p><p class="money">${formatTwd(pack.tax)}</p>
-    ${stepsHtml([
+  const sentence = pack.tax === 0
+    ? "以目前填的資料，不用繳遺產稅。"
+    : `遺產稅大約是 ${wanText(pack.tax)}。`.replace("大約是 約 ", "大約是 ");
+  const fixed = pack.tax > 0 && !wanText(pack.tax).startsWith("約") ? `遺產稅是 ${wanText(pack.tax)}。` : sentence;
+  return resultShell({
+    sentence: fixed,
+    sub: `遺產稅 ${formatTwd(pack.tax)}。遺產總額 ${formatTwd(pack.gross)}，扣掉免稅額與扣除額後，要課稅的部分是 ${formatTwd(pack.net)}。`,
+    tone: pack.tax === 0 ? "neutral" : "",
+    compare: `<div class="compare">
+      ${cmpBox("遺產總額", pack.gross)}
+      ${cmpBox("要課稅的部分（遺產淨額）", pack.net)}
+    </div>
+    <div class="compare one">${cmpBox("遺產稅", pack.tax)}</div>`,
+    process: `${stepsHtml([
       { label: "遺產總額", formula: formatTwd(pack.gross), source: "含擬制遺產" },
       { label: "減項", formula: lines.join("；") || "沒有勾選扣除或排除項目", source },
       {
@@ -609,7 +826,12 @@ function estateHtml(pack, source) {
       },
       { label: "稅額", formula: pack.formula, source: "指南 p.12" },
     ])}
-    ${alloc}`;
+    ${alloc}`,
+    notes: [
+      "沒有勾選的家庭狀況不會扣除。116 年的免稅額、不計入項目與扣除額來自指南 p.12、p.13。",
+      "試算結果僅供參考，不構成稅務建議。",
+    ],
+  });
 }
 
 function renderHelper() {
@@ -776,9 +998,6 @@ document.body.addEventListener("input", (event) => {
 document.body.addEventListener("change", (event) => {
   if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) recalc();
 });
-$("load-demo").addEventListener("click", loadDemo);
-$("load-guide").addEventListener("click", loadGuide);
-$("clear-all").addEventListener("click", clearAll);
 $("ins-fill").addEventListener("click", fillInsurance);
 $("nh-run").addEventListener("click", renderHelper);
 $("nh-apply").addEventListener("click", () => {
@@ -788,5 +1007,164 @@ $("nh-apply").addEventListener("click", () => {
   recalc();
 });
 
+/* ---------- v2 導覽、範例、清除 ---------- */
+
+const TOOL_INPUTS = {
+  hh: ["hh-net", "hh-div", "hh-os", "hh-ins", "hh-unlisted", "hh-noncash", "hh-credit", "hh-foreign", "ins-gross",
+    "nh-gross", "nh-general", "nh-higher", "nh-itemized", "nh-salary-n", "nh-salary", "nh-savings", "nh-pi", "nh-pl",
+    "nh-tuition", "nh-pre1", "nh-pre2", "nh-dis", "nh-people", "nh-living", "nh-ltc", "nh-rent"],
+  nhi: ["nhi-base", "nhi-per", "nhi-cap"],
+  etf: [],
+  gift: ["gf-total", "gf-extra", "gf-ded-year", "gf-ded-lump", "gf-m-ex"],
+  estate: ["es-owned", "es-fictional", "es-residual", "es-other", "es-lineal", "es-lineal-y", "es-parents", "es-dis", "es-sib", "es-sib-y", "es-m-ex"],
+};
+
+function etfIds() {
+  return ETF_LINES.flatMap((line) => [` etf-${line.id} `.trim(), ` etf-${line.id}-per `.trim()]).filter((id) => $(id))
+    .concat(["etf-other-net", "etf-other-os", "etf-savings-used"]);
+}
+
+function clearTool(tool) {
+  const ids = tool === "etf" ? etfIds() : TOOL_INPUTS[tool] || [];
+  ids.forEach((id) => { if ($(id)) $(id).value = ""; });
+  if (tool === "hh") {
+    ["ins-taxed", "nh-ltc-on", "nh-rent-on"].forEach((id) => { $(id).checked = false; });
+    $("nh-out").innerHTML = "";
+    $("ins-preview").textContent = "";
+    $("hh-example-note").textContent = "";
+  }
+  if (tool === "gift") {
+    $("gf-spouse").checked = false;
+    setVal("gf-years", 1);
+    setVal("gf-donors", 1);
+    setVal("gf-donees", 1);
+    $("gf-year").value = "116";
+    $("gift-example-note").textContent = "";
+  }
+  if (tool === "estate") {
+    ["es-appliances", "es-tools", "es-spouse", "es-funeral", "es-m-ack"].forEach((id) => { if ($(id)) $(id).checked = false; });
+    $("es-year").value = "116";
+    $("estate-example-note").textContent = "";
+  }
+  if (tool === "nhi") {
+    $("nhi-kind").value = "yes";
+    $("nhi-example-note").textContent = "";
+  }
+  if (tool === "etf") $("etf-example-note").textContent = "";
+  recalc();
+}
+
+function loadExample(tool) {
+  clearTool(tool);
+  if (tool === "hh") {
+    // 指南 p.20：假設國內上市櫃股票分配股利 1,000 萬
+    setVal("hh-div", 10_000_000);
+    $("hh-example-note").textContent = "指南 p.20 範例：股利 1,000 萬，其他所得 0。";
+  } else if (tool === "nhi") {
+    // 指南 p.25 註：給付達 2 萬以上要扣取補充保費
+    setVal("nhi-base", NHI.threshold.value);
+    $("nhi-example-note").textContent = `指南 p.25 註：單次給付達 ${formatTwd(NHI.threshold.value)}以上要扣，這裡用剛好 ${formatTwd(NHI.threshold.value)}示範。`;
+  } else if (tool === "etf") {
+    setVal("etf-div54c", 54_000);
+    setVal("etf-int5a", 30_000);
+    setVal("etf-int5b", 8_000);
+    setVal("etf-prop76w", 12_000);
+    setVal("etf-stabilizer", 5_000);
+    setVal("etf-capital", 2_000);
+    setVal("etf-os73", 40_000);
+    setVal("etf-other-net", 1_800_000);
+    $("etf-example-note").textContent = "指南 p.25 只有分類表、沒有金額範例；這裡是虛構的示範數字。";
+  } else if (tool === "gift") {
+    // 指南 p.50：分年贈與每年 600 萬、5 年
+    setVal("gf-total", 30_000_000);
+    setVal("gf-years", 5);
+    setVal("gf-donors", 1);
+    setVal("gf-donees", 1);
+    $("gift-example-note").textContent = "指南 p.50 範例：每年 600 萬、共 5 年（總額 3,000 萬）。";
+  } else if (tool === "estate") {
+    // 指南 p.14：財產 4,000 萬、擬制遺產 1,000 萬、剩餘財產差額 750 萬、配偶、2 名子女、喪葬費
+    setVal("es-owned", 40_000_000);
+    setVal("es-fictional", 10_000_000);
+    setVal("es-residual", 7_500_000);
+    $("es-spouse").checked = true;
+    $("es-funeral").checked = true;
+    setVal("es-lineal", 2);
+    $("estate-example-note").textContent = "指南 p.14 範例：財產 4,000 萬、生前贈與併回 1,000 萬、配偶財產差額 750 萬、配偶與 2 名子女。";
+  }
+  recalc();
+}
+
+const HASH_ALIAS = {
+  "sec-tax": "dividend",
+  "sec-nhi": "nhi",
+  "sec-etf": "etf",
+  "sec-gift": "gift",
+  "sec-estate": "estate",
+  "sec-params": "params",
+};
+
+function route() {
+  let raw = decodeURIComponent(location.hash.replace(/^#/, "")) || "home";
+  raw = HASH_ALIAS[raw] || raw;
+  const known = ["home", "dividend", "basic", "nhi", "etf", "gift", "estate", "params"];
+  const view = known.includes(raw) ? raw : "home";
+  const before = currentTool;
+  currentTool = view;
+  document.querySelectorAll("[data-view]").forEach((el) => {
+    const views = el.dataset.view.split(/\s+/);
+    const show = views.includes(view) || (view === "estate" && views.includes("gift"));
+    el.hidden = !show;
+  });
+  $("topbar").hidden = view === "home";
+  document.querySelectorAll("[data-tool]").forEach((el) => {
+    el.hidden = el.dataset.tool !== view;
+  });
+  if (view === "basic") {
+    document.querySelectorAll('details[data-open-on="basic"]').forEach((d) => { d.open = true; });
+  }
+  const estate = view === "estate";
+  if (view === "gift" || estate) {
+    $("sec-estate").hidden = !estate;
+    $("sec-gift").hidden = estate;
+    document.querySelectorAll(".subtab").forEach((btn) => {
+      const on = (btn.dataset.sub === "estate") === estate;
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
+  if (before !== view) renderTax();
+  window.scrollTo(0, 0);
+}
+
+function updateWanHints() {
+  document.querySelectorAll("[data-wan-for]").forEach((node) => {
+    const got = readMoney(node.dataset.wanFor);
+    if (got.empty || got.invalid || got.value < 10_000) {
+      node.textContent = "";
+      return;
+    }
+    const w = got.value / 10_000;
+    node.textContent = ` ＝ ${w.toLocaleString("en-US", { maximumFractionDigits: 4 })} 萬元`;
+  });
+}
+
+document.querySelectorAll(".load-example").forEach((btn) => {
+  btn.addEventListener("click", () => loadExample(btn.dataset.example));
+});
+document.querySelectorAll(".clear-tool").forEach((btn) => {
+  btn.addEventListener("click", () => clearTool(btn.dataset.clear));
+});
+document.querySelectorAll(".subtab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    location.hash = btn.dataset.sub === "estate" ? "#estate" : "#gift";
+  });
+});
+document.body.addEventListener("input", updateWanHints);
+window.addEventListener("hashchange", () => {
+  route();
+  updateWanHints();
+});
+
 initStatic();
 recalc();
+route();
+updateWanHints();

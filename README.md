@@ -23,7 +23,7 @@ python3 -m http.server 8080
 ## 測試
 
 ```bash
-node --test tests/calc.test.js
+node --test tests/*.test.js
 ```
 
 不需要安裝套件。
